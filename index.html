@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IAI Playground – Quiz thời gian thực</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/tw-config.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="min-h-screen flex flex-col items-center justify-center px-4 py-10 text-center">
+    <div class="relative">
+      <div class="absolute -left-24 top-0 w-24 h-24 hidden sm:block bob" id="mascot-l"></div>
+      <h1 class="logo-text text-8xl sm:text-9xl">IAI</h1>
+      <br>
+      <span class="logo-sub text-3xl sm:text-4xl -mt-2">Playground</span>
+    </div>
+    <p class="font-display text-white text-xl sm:text-2xl mt-8 drop-shadow-[0_3px_0_#1b0b3a]">Quiz thời gian thực – chơi cùng bạn bè, mọi lúc mọi nơi!</p>
+
+    <div class="grid md:grid-cols-2 gap-6 sm:gap-8 w-full max-w-4xl mt-10 text-left">
+      <!-- Quiz Guest -->
+      <section class="card p-6 flex flex-col gap-4 pop-in">
+        <div class="flex items-center gap-3">
+          <div class="w-14 h-14 rounded-2xl bg-kblue border-4 border-ink grid place-items-center text-3xl shadow-[0_4px_0_#1b0b3a]">🎮</div>
+          <div>
+            <h2 class="font-display text-3xl leading-none">Quiz Guest</h2>
+            <p class="text-sm font-medium opacity-70">Tham gia phòng của bạn bè</p>
+          </div>
+        </div>
+        <form id="join-form" class="flex flex-col gap-4">
+          <input id="pin" class="input !text-3xl tracking-[.3em]" inputmode="numeric" maxlength="6" placeholder="Mã PIN" autocomplete="off">
+          <button class="btn btn-blue w-full !text-2xl" type="submit">Vào chơi!</button>
+        </form>
+      </section>
+
+      <!-- Quiz Host -->
+      <section class="card p-6 flex flex-col gap-4 pop-in" style="animation-delay:.1s">
+        <div class="flex items-center gap-3">
+          <div class="w-14 h-14 rounded-2xl bg-kred border-4 border-ink grid place-items-center text-3xl shadow-[0_4px_0_#1b0b3a]">👑</div>
+          <div>
+            <h2 class="font-display text-3xl leading-none">Quiz Host</h2>
+            <p class="text-sm font-medium opacity-70">Soạn câu hỏi &amp; điều khiển trò chơi</p>
+          </div>
+        </div>
+        <ul class="font-medium text-[15px] space-y-1">
+          <li>✏️ Tự tạo bộ câu hỏi, có sẵn quiz mẫu</li>
+          <li>🔢 Nhận mã PIN &amp; mã QR để mời người chơi</li>
+          <li>🏆 Bảng xếp hạng &amp; podium như Kahoot</li>
+        </ul>
+        <a href="host.html" class="btn btn-green w-full !text-2xl">Tạo quiz ngay</a>
+      </section>
+    </div>
+
+    <p class="mt-10 text-white/80 font-medium text-sm max-w-xl">
+      Kết nối trực tiếp giữa các thiết bị bằng <b>WebRTC</b> – không cần tài khoản, không cần máy chủ lưu dữ liệu.
+    </p>
+  </main>
+
+  <script src="js/common.js"></script>
+  <script>
+    const { $, mascot } = IAI;
+    $('#mascot-l').innerHTML = mascot();
+    const pin = $('#pin');
+    pin.addEventListener('input', () => (pin.value = pin.value.replace(/\D/g, '').slice(0, 6)));
+    $('#join-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (pin.value.length !== 6) { pin.classList.add('shake'); setTimeout(() => pin.classList.remove('shake'), 500); return; }
+      location.href = 'play.html?pin=' + pin.value;
+    });
+  </script>
+</body>
+</html>

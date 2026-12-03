@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Quiz Guest – IAI Playground</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/tw-config.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="min-h-screen flex flex-col">
+    <!-- Thanh trên -->
+    <header id="g-top" class="hidden hud-bar flex items-center justify-between gap-2 px-3 py-2">
+      <div class="pill" id="g-info">Phòng chờ</div>
+      <button id="btn-mute" class="icon-btn" title="Âm thanh"></button>
+    </header>
+
+    <!-- 1. Nhập PIN -->
+    <section id="s-pin" class="screen flex-1 flex flex-col items-center justify-center px-4 text-center">
+      <a href="index.html" class="mb-6 block">
+        <h1 class="logo-text text-7xl sm:text-8xl">IAI</h1><br>
+        <span class="logo-sub text-2xl">Playground</span>
+      </a>
+      <div class="card w-full max-w-sm p-5 space-y-4">
+        <div class="w-24 h-24 mx-auto bob" id="mascot-pin"></div>
+        <form id="form-pin" class="space-y-4">
+          <input id="in-pin" class="input !text-3xl tracking-[.3em]" inputmode="numeric" maxlength="6" placeholder="Mã PIN" autocomplete="off">
+          <p id="err-pin" class="err-text hidden"></p>
+          <button class="btn btn-blue w-full !text-2xl" type="submit">Tiếp tục</button>
+        </form>
+      </div>
+      <p class="mt-6 text-white/80 text-sm font-medium">Bạn muốn tạo quiz? <a class="underline font-bold" href="host.html">Quiz Host</a></p>
+    </section>
+
+    <!-- 2. Nhập biệt danh -->
+    <section id="s-name" class="screen hidden flex-1 flex flex-col items-center justify-center px-4 text-center">
+      <div class="card w-full max-w-sm p-5 space-y-4">
+        <div class="pill !bg-yellow-300 mx-auto">PIN <b id="name-pin"></b></div>
+        <form id="form-name" class="space-y-4">
+          <input id="in-name" class="input !text-2xl" maxlength="20" placeholder="Biệt danh của bạn" autocomplete="off">
+          <p id="err-name" class="err-text hidden"></p>
+          <button class="btn btn-green w-full !text-2xl" type="submit">Chơi thôi!</button>
+          <button class="btn btn-white w-full !text-base" type="button" id="btn-back-pin">← Đổi mã PIN</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 3. Đang kết nối -->
+    <section id="s-connecting" class="screen hidden flex-1 flex flex-col items-center justify-center gap-5 text-center px-4">
+      <div class="spinner"></div>
+      <p class="stroke text-4xl">Đang kết nối<span class="dots"></span></p>
+    </section>
+
+    <!-- 4. Phòng chờ -->
+    <section id="s-lobby" class="screen hidden flex-1 flex flex-col items-center justify-center gap-4 text-center px-4">
+      <div class="w-40 h-40 bob" id="mascot-lobby"></div>
+      <h2 class="stroke text-4xl sm:text-5xl">Bạn đã vào phòng!</h2>
+      <p class="font-display text-white text-xl drop-shadow-[0_3px_0_#1b0b3a]">Thấy biệt danh của mình trên màn hình chưa?</p>
+      <div class="pill !text-3xl !px-8 pop-in" id="lobby-name"></div>
+    </section>
+
+    <!-- 5. Chuẩn bị -->
+    <section id="s-ready" class="screen hidden flex-1 flex flex-col items-center justify-center gap-4 text-center px-4">
+      <div class="pill big" id="ready-q">Câu 1</div>
+      <h2 class="stroke text-6xl sm:text-7xl wiggle">Sẵn sàng?</h2>
+      <p class="font-display text-white text-xl drop-shadow-[0_3px_0_#1b0b3a]">Nhìn lên màn hình chính nhé!</p>
+    </section>
+
+    <!-- 6. Chọn đáp án -->
+    <section id="s-pad" class="screen hidden flex-1 flex flex-col p-3 gap-3">
+      <div class="h-4 rounded-full bg-white/25 border-4 border-ink overflow-hidden"><div id="timebar" class="h-full bg-yellow-300 w-full"></div></div>
+      <div id="pad" class="flex-1 grid gap-3 sm:gap-4"></div>
+    </section>
+
+    <!-- 7. Đã trả lời -->
+    <section id="s-wait" class="screen hidden flex-1 flex flex-col items-center justify-center gap-5 text-center px-4" data-mood="wait">
+      <div id="wait-shape" class="w-28 h-28 p-5 rounded-3xl border-4 border-ink shadow-[0_8px_0_#1b0b3a] text-white pop-in"></div>
+      <h2 class="stroke text-4xl sm:text-5xl">Đã gửi đáp án!</h2>
+      <p class="font-display text-white text-xl drop-shadow-[0_3px_0_#1b0b3a]">Chờ kết quả<span class="dots"></span></p>
+    </section>
+
+    <!-- 8. Kết quả -->
+    <section id="s-result" class="screen hidden flex-1 flex flex-col items-center justify-center gap-3 text-center px-4 text-white" data-mood="correct">
+      <div id="r-icon" class="w-28 h-28 rounded-full bg-white/95 border-4 border-ink text-6xl grid place-items-center shadow-[0_8px_0_#1b0b3a] pop-in text-ink"></div>
+      <h2 id="r-title" class="stroke text-5xl sm:text-6xl"></h2>
+      <div id="r-points" class="font-display text-4xl bg-black/25 rounded-2xl px-6 py-1"></div>
+      <p id="r-sub" class="font-display text-xl drop-shadow-[0_2px_0_#1b0b3a]"></p>
+      <div id="r-rank" class="pill !text-lg !px-5 text-ink"></div>
+      <p id="r-next" class="text-white/90 font-medium mt-2"></p>
+    </section>
+
+    <!-- 9. Kết thúc -->
+    <section id="s-end" class="screen hidden flex-1 flex flex-col items-center justify-center gap-4 text-center px-4">
+      <div id="end-medal" class="text-8xl bob"></div>
+      <h2 class="stroke text-5xl" id="end-title"></h2>
+      <div class="card p-5 w-full max-w-sm space-y-1">
+        <div class="font-display text-lg opacity-70">Tổng điểm</div>
+        <div id="end-score" class="font-display text-6xl leading-none">0</div>
+        <div id="end-detail" class="font-semibold opacity-70"></div>
+      </div>
+      <a href="index.html" class="btn btn-white">Về trang chủ</a>
+    </section>
+
+    <!-- 10. Đóng / bị mời ra -->
+    <section id="s-closed" class="screen hidden flex-1 flex flex-col items-center justify-center gap-5 text-center px-4">
+      <div class="text-7xl">👋</div>
+      <h2 class="stroke text-4xl" id="closed-title">Phòng đã đóng</h2>
+      <p id="closed-sub" class="font-display text-white text-lg drop-shadow-[0_3px_0_#1b0b3a]"></p>
+      <a href="play.html" class="btn btn-green">Tham gia phòng khác</a>
+    </section>
+
+    <!-- Thanh dưới -->
+    <footer id="g-bar" class="hidden hud-bar flex items-center justify-between gap-2 px-4 py-2 text-white font-display text-xl">
+      <span id="g-name" class="truncate"></span>
+      <span class="pill"><span id="g-score">0</span> điểm</span>
+    </footer>
+  </div>
+
+  <!-- Mất kết nối -->
+  <div id="reconnect" class="overlay hidden">
+    <div class="spinner"></div>
+    <p class="stroke text-3xl">Mất kết nối, đang thử lại<span class="dots"></span></p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/guest.js"></script>
+</body>
+</html>

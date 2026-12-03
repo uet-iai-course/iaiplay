@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz Host – IAI Playground</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="js/tw-config.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- HUD khi đang chơi -->
+  <header id="hud" class="hidden fixed top-0 inset-x-0 z-20 hud-bar flex items-center justify-between gap-2 px-3 sm:px-6 py-2">
+    <div class="pill" id="hud-q">Câu 0/0</div>
+    <div class="pill !bg-yellow-300">PIN: <b id="hud-pin"></b></div>
+    <div class="flex items-center gap-2">
+      <div class="pill">👥 <b id="hud-players">0</b></div>
+      <button id="btn-mute" class="icon-btn" title="Âm thanh"></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ EDITOR ============ -->
+    <section id="screen-editor" class="screen">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4">
+        <div class="flex flex-wrap items-center gap-3 mb-5">
+          <a href="index.html" class="logo-mini" title="Về trang chủ">IAI<span>Playground</span></a>
+          <input id="quiz-title" class="input !text-left !text-xl flex-1 min-w-[200px]" placeholder="Nhập tên bộ câu hỏi..." maxlength="80">
+          <button id="btn-import" class="btn btn-white !text-base">📂 Nhập</button>
+          <button id="btn-export" class="btn btn-white !text-base">💾 Xuất</button>
+          <input type="file" id="file-import" accept=".json,application/json" class="hidden">
+          <button id="btn-mute-ed" class="icon-btn" title="Âm thanh"></button>
+          <button id="btn-create" class="btn btn-green">▶ Tạo phòng</button>
+        </div>
+
+        <div class="grid md:grid-cols-[260px_minmax(0,1fr)] gap-5">
+          <aside class="min-w-0">
+            <div id="q-list" class="space-y-3 md:max-h-[72vh] overflow-y-auto overflow-x-hidden pl-1 pr-3 pt-1 pb-3"></div>
+            <button id="btn-add" class="btn btn-yellow w-full mt-3">＋ Thêm câu hỏi</button>
+          </aside>
+          <div id="q-editor" class="min-w-0"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ LOBBY ============ -->
+    <section id="screen-lobby" class="screen hidden min-h-screen pt-16 px-4 pb-8 flex flex-col items-center">
+      <div class="card w-full max-w-4xl p-5 sm:p-7 mt-4 flex flex-col md:flex-row items-center gap-6">
+        <div class="flex-1 text-center md:text-left min-w-0">
+          <p class="font-display text-xl sm:text-2xl leading-tight">Vào <b id="join-url" class="text-kblue break-all"></b></p>
+          <p class="font-display text-lg sm:text-xl opacity-70">và nhập mã PIN:</p>
+          <div id="pin-display" class="font-display text-6xl sm:text-8xl tracking-wider leading-none my-2">--- ---</div>
+          <button id="btn-copy" class="btn btn-blue !text-base mt-1">🔗 Sao chép link tham gia</button>
+          <p id="file-warn" class="hidden mt-3 text-sm font-medium text-kred">⚠ Bạn đang mở bằng file://. Hãy chạy qua máy chủ web (ví dụ <code>npx serve</code>) để thiết bị khác truy cập được.</p>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <img id="qr" alt="QR tham gia" class="w-40 h-40 sm:w-48 sm:h-48 bg-white border-4 border-ink rounded-2xl p-1.5 shadow-[0_5px_0_#1b0b3a]">
+          <span class="text-xs font-semibold opacity-60">Quét để tham gia</span>
+        </div>
+      </div>
+
+      <div class="mt-8 flex items-center gap-3 flex-wrap justify-center">
+        <div class="pill !text-xl">👥 <b id="lobby-count">0</b> người chơi</div>
+        <button id="btn-start" class="btn btn-white !text-2xl" disabled>Bắt đầu!</button>
+        <button id="btn-close" class="btn btn-red !text-base">Đóng phòng</button>
+      </div>
+
+      <p id="waiting" class="font-display text-white text-2xl mt-8 drop-shadow-[0_3px_0_#1b0b3a]">Đang chờ người chơi<span class="dots"></span></p>
+      <div id="players" class="mt-4 flex flex-wrap justify-center gap-x-3 gap-y-4 max-w-5xl"></div>
+    </section>
+
+    <!-- ============ GET READY ============ -->
+    <section id="screen-ready" class="screen hidden min-h-screen px-4 flex flex-col items-center justify-center text-center">
+      <div class="pill big" id="ready-num">Câu 1</div>
+      <div class="card p-6 sm:p-10 max-w-4xl w-full mt-6">
+        <h2 id="ready-text" class="font-display text-3xl sm:text-5xl leading-tight break-words"></h2>
+      </div>
+      <div id="ready-count" class="stroke text-9xl mt-8">3</div>
+      <p class="font-display text-white text-xl drop-shadow-[0_3px_0_#1b0b3a]">Sẵn sàng nào!</p>
+    </section>
+
+    <!-- ============ QUESTION ============ -->
+    <section id="screen-question" class="screen hidden min-h-screen pt-16 pb-5 px-3 sm:px-8 flex flex-col">
+      <div class="card p-4 sm:p-6 text-center mt-3">
+        <h2 id="q-title" class="font-display text-2xl sm:text-4xl leading-tight break-words"></h2>
+      </div>
+      <div class="flex-1 flex items-center justify-between gap-4 py-4 sm:px-10">
+        <div class="relative w-28 h-28 sm:w-40 sm:h-40 flex-none">
+          <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+            <circle class="ring-bg" cx="60" cy="60" r="52" fill="none" stroke-width="13"/>
+            <circle id="ring" class="ring-fg" cx="60" cy="60" r="52" fill="none" stroke-width="13" stroke-dasharray="326.7" stroke-dashoffset="0"/>
+          </svg>
+          <span id="timer-num" class="absolute inset-0 grid place-items-center stroke text-5xl sm:text-6xl">20</span>
+        </div>
+        <div id="q-mascot" class="hidden md:block w-44 h-44 bob"></div>
+        <div class="flex flex-col items-center gap-3">
+          <div class="card px-6 py-2 text-center !rounded-2xl">
+            <div id="ans-count" class="font-display text-4xl sm:text-5xl leading-none">0</div>
+            <div class="text-xs sm:text-sm font-semibold opacity-70">đã trả lời</div>
+          </div>
+          <button id="btn-skip" class="btn btn-white !text-base">Bỏ qua ⏭</button>
+        </div>
+      </div>
+      <div id="host-answers" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"></div>
+    </section>
+
+    <!-- ============ RESULTS ============ -->
+    <section id="screen-results" class="screen hidden min-h-screen pt-16 pb-5 px-3 sm:px-8 flex flex-col">
+      <div class="card p-4 sm:p-6 text-center mt-3">
+        <h2 id="res-title" class="font-display text-2xl sm:text-4xl leading-tight break-words"></h2>
+      </div>
+      <div id="chart" class="flex-1 flex items-end justify-center gap-3 sm:gap-8 w-full max-w-4xl mx-auto mt-4" style="min-height:300px"></div>
+      <div class="flex justify-end mt-5">
+        <button id="btn-next-res" class="btn btn-white !text-2xl">Tiếp theo ▶</button>
+      </div>
+    </section>
+
+    <!-- ============ SCOREBOARD ============ -->
+    <section id="screen-score" class="screen hidden min-h-screen pt-16 pb-6 px-4 flex flex-col items-center">
+      <h2 class="logo-text text-5xl sm:text-7xl mt-6 mb-8">Bảng xếp hạng</h2>
+      <div id="score-list" class="w-full max-w-3xl space-y-4"></div>
+      <div class="mt-auto pt-8 w-full max-w-3xl flex justify-end">
+        <button id="btn-next-score" class="btn btn-white !text-2xl">Câu tiếp theo ▶</button>
+      </div>
+    </section>
+
+    <!-- ============ PODIUM ============ -->
+    <section id="screen-podium" class="screen hidden min-h-screen pt-16 pb-6 px-4 flex flex-col items-center">
+      <h2 class="logo-text text-5xl sm:text-7xl mt-6 mb-6">Podium 🏆</h2>
+      <div id="podium" class="flex items-end justify-center gap-2 sm:gap-4 mt-2 min-h-[300px]"></div>
+      <div id="rest" class="w-full max-w-2xl mt-8 space-y-3"></div>
+      <div class="flex flex-wrap justify-center gap-3 mt-8">
+        <button id="btn-replay" class="btn btn-green">🔄 Chơi lại</button>
+        <button id="btn-csv" class="btn btn-white">📊 Tải kết quả</button>
+        <button id="btn-finish" class="btn btn-red">Đóng phòng</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/host.js"></script>
+</body>
+</html>
