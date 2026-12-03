@@ -13,7 +13,7 @@
     return t;
   })();
 
-  const S = { pin: '', name: '', peer: null, conn: null, joined: false, done: false, retry: 0, retryTimer: null, answered: false, score: 0 };
+  const S = { pin: '', name: '', peer: null, conn: null, joined: false, done: false, retry: 0, retryTimer: null, answered: false, score: 0, notFound: 0 };
 
   /* ---------- helpers ---------- */
   const SCREENS = ['pin', 'name', 'connecting', 'lobby', 'ready', 'pad', 'wait', 'result', 'end', 'closed'];
@@ -57,6 +57,7 @@
       S.done = false;
       S.joined = false;
       S.retry = 0;
+      S.notFound = 0;
       connect();
     });
     $('#btn-back-pin').addEventListener('click', () => show('pin'));
@@ -82,7 +83,7 @@
     if (S.peer && !S.peer.destroyed && S.peer.open) return dial();
     if (S.peer && !S.peer.destroyed) return; // đang mở, sẽ dial khi open
     if (typeof Peer === 'undefined') return backTo('pin', 'Không tải được thư viện WebRTC. Kiểm tra mạng!');
-    const peer = new Peer();
+    const peer = new Peer(undefined, IAI.peerOptions);
     S.peer = peer;
     peer.on('open', dial);
     peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => !peer.destroyed && peer.reconnect(), 1000); });
@@ -95,7 +96,12 @@
     const conn = S.peer.connect(peerId(S.pin), { reliable: true, serialization: 'json' });
     S.conn = conn;
     let opened = false;
-    const guard = setTimeout(() => { if (!opened && S.conn === conn) { try { conn.close(); } catch { /* ignore */ } onLost(); } }, 12000);
+    const guard = setTimeout(() => {
+      if (opened || S.conn !== conn) return;
+      try { conn.close(); } catch { /* ignore */ }
+      if (S.joined) return onLost();
+      backTo('pin', 'Thấy phòng nhưng không thiết lập được kết nối trực tiếp (mạng/tường lửa có thể đang chặn WebRTC). Thử lại, đổi Wi‑Fi/4G hoặc tắt VPN.');
+    }, 20000);
     conn.on('open', () => {
       opened = true;
       clearTimeout(guard);
@@ -109,7 +115,7 @@
   function onPeerError(e) {
     if (e.type === 'peer-unavailable') {
       if (S.joined) return onLost(true);
-      return backTo('pin', 'Không tìm thấy phòng với mã PIN này. Kiểm tra lại nhé!');
+      return backTo('pin', 'Không tìm thấy phòng với mã PIN này. Kiểm tra lại mã, và chắc chắn Host vẫn đang mở trang phòng chờ.');
     }
     if (S.done) return;
     if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error' || e.type === 'socket-closed') {
@@ -134,6 +140,7 @@
 
   function backTo(screen, msg) {
     S.done = true;
+    clearTimeout(S.retryTimer);
     S.conn = null;
     try { S.peer && S.peer.destroy(); } catch { /* ignore */ }
     S.peer = null;

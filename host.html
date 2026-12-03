@@ -54,7 +54,7 @@
           <p class="font-display text-lg sm:text-xl opacity-70">và nhập mã PIN:</p>
           <div id="pin-display" class="font-display text-6xl sm:text-8xl tracking-wider leading-none my-2">--- ---</div>
           <button id="btn-copy" class="btn btn-blue !text-base mt-1">🔗 Sao chép link tham gia</button>
-          <p id="file-warn" class="hidden mt-3 text-sm font-medium text-kred">⚠ Bạn đang mở bằng file://. Hãy chạy qua máy chủ web (ví dụ <code>npx serve</code>) để thiết bị khác truy cập được.</p>
+          <p id="file-warn" class="hidden mt-3 text-sm font-medium text-kred"></p>
         </div>
         <div class="flex flex-col items-center gap-1">
           <img id="qr" alt="QR tham gia" class="w-40 h-40 sm:w-48 sm:h-48 bg-white border-4 border-ink rounded-2xl p-1.5 shadow-[0_5px_0_#1b0b3a]">
@@ -141,6 +141,7 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="js/config.js"></script>
   <script src="js/common.js"></script>
   <script src="js/host.js"></script>
 </body>

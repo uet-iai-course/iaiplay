@@ -253,7 +253,7 @@
 
   function openPeer(attempt, onFail) {
     const pin = String(Math.floor(100000 + Math.random() * 900000));
-    const peer = new Peer(peerId(pin));
+    const peer = new Peer(peerId(pin), IAI.peerOptions);
     let opened = false;
     peer.on('open', () => {
       opened = true;
@@ -355,7 +355,12 @@
     $('#pin-display').textContent = fmtPin(game.pin);
     const base = new URL('play.html', location.href);
     $('#join-url').textContent = base.host ? base.host + base.pathname : 'play.html';
-    $('#file-warn').classList.toggle('hidden', location.protocol !== 'file:');
+    const local = ['localhost', '127.0.0.1', '[::1]', ''].includes(location.hostname);
+    const warn = $('#file-warn');
+    warn.classList.toggle('hidden', !local);
+    warn.textContent = location.protocol === 'file:'
+      ? '⚠ Bạn đang mở bằng file://. Hãy chạy qua máy chủ web (ví dụ npx serve) để thiết bị khác truy cập được.'
+      : '⚠ Bạn đang dùng "localhost" nên chỉ máy này vào được. Với thiết bị khác, hãy mở trang Host bằng địa chỉ IP của máy (vd http://192.168.1.x:' + (location.port || 80) + '/host.html) hoặc đưa web lên hosting.';
     $('#qr').src = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data=' + encodeURIComponent(joinLink());
     $('#qr').style.visibility = 'visible';
     $('#qr').onerror = () => ($('#qr').style.visibility = 'hidden');

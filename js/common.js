@@ -19,6 +19,20 @@
   ];
 
   const peerId = (pin) => 'iai-playground-' + pin;
+
+  /* STUN đủ cho cùng mạng LAN và đa số mạng. Khi NAT/tường lửa chặn P2P (khác mạng, 4G, mạng trường/công ty)
+     cần thêm máy chủ TURN – khai báo trong js/config.js (window.IAI_CONFIG.iceServers). */
+  const extraIce = (window.IAI_CONFIG && window.IAI_CONFIG.iceServers) || [];
+  const peerOptions = {
+    debug: 1,
+    config: {
+      iceCandidatePoolSize: 4,
+      iceServers: [
+        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] },
+        ...extraIce,
+      ],
+    },
+  };
   const fmtPin = (pin) => String(pin).replace(/(\d{3})(\d{3})/, '$1 $2');
 
   /* ---------- Sound effects (WebAudio, no assets needed) ---------- */
@@ -146,7 +160,7 @@
     <circle cx="80" cy="99" r="3.5" fill="#fff"/><circle cx="126" cy="99" r="3.5" fill="#fff"/>
   </svg>`;
 
-  window.IAI = { $, $$, esc, COLORS, SHAPES, peerId, fmtPin, Sfx, bindMute, toast, mountBackground, confetti, countUp, mascot };
+  window.IAI = { $, $$, esc, COLORS, SHAPES, peerId, peerOptions, fmtPin, Sfx, bindMute, toast, mountBackground, confetti, countUp, mascot };
 
   document.addEventListener('DOMContentLoaded', mountBackground);
 })();
