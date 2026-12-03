@@ -220,15 +220,16 @@
     quiz.questions.forEach((q) => {
       const items = q.answers.map((a, i) => ({ a, i })).filter((x) => x.a.trim());
       if (items.length < 2) return;
-      const before = items.map((x) => x.i).join();
+      // vị trí hiện tại của đáp án đúng trong danh sách đã lọc (đáp án đúng luôn phải đổi chỗ sau khi xáo)
+      const oldPos = items.findIndex((x) => x.i === q.correct);
       let arr;
-      for (let tries = 0; tries < 8; tries++) { // tránh trường hợp xáo xong vẫn y nguyên
+      for (let tries = 0; tries < 50; tries++) {
         arr = items.slice();
         for (let i = arr.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [arr[i], arr[j]] = [arr[j], arr[i]];
         }
-        if (arr.map((x) => x.i).join() !== before) break;
+        if (oldPos < 0 || arr[oldPos].i !== q.correct) break;
       }
       const answers = ['', '', '', ''];
       let correct = q.correct;
