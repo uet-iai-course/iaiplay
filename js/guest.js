@@ -96,11 +96,20 @@
     const conn = S.peer.connect(peerId(S.pin), { reliable: true, serialization: 'json' });
     S.conn = conn;
     let opened = false;
+    let ice = 'new';
+    let lastErr = '';
+    try {
+      const pc = conn.peerConnection;
+      pc.addEventListener('iceconnectionstatechange', () => { ice = pc.iceConnectionState; });
+    } catch { /* ignore */ }
+    const netMsg = () =>
+      `Đã tìm thấy phòng nhưng không thiết lập được kết nối trực tiếp tới Host (ICE: ${ice}${lastErr ? ', ' + lastErr : ''}). ` +
+      'Thường do hai thiết bị khác mạng và tường lửa/NAT chặn WebRTC. Hãy thử cùng Wi‑Fi, tắt VPN, hoặc cấu hình máy chủ TURN trong js/config.js.';
     const guard = setTimeout(() => {
       if (opened || S.conn !== conn) return;
       try { conn.close(); } catch { /* ignore */ }
       if (S.joined) return onLost();
-      backTo('pin', 'Thấy phòng nhưng không thiết lập được kết nối trực tiếp (mạng/tường lửa có thể đang chặn WebRTC). Thử lại, đổi Wi‑Fi/4G hoặc tắt VPN.');
+      backTo('pin', netMsg());
     }, 20000);
     conn.on('open', () => {
       opened = true;
@@ -108,8 +117,13 @@
       conn.send({ t: 'join', name: S.name, token });
     });
     conn.on('data', onData);
-    conn.on('close', () => { clearTimeout(guard); if (S.conn === conn) onLost(); });
-    conn.on('error', () => {});
+    conn.on('close', () => {
+      clearTimeout(guard);
+      if (S.conn !== conn) return;
+      if (!opened && !S.joined && !S.done) return backTo('pin', netMsg());
+      onLost();
+    });
+    conn.on('error', (e) => { lastErr = (e && (e.type || e.message)) || 'error'; });
   }
 
   function onPeerError(e) {
@@ -216,14 +230,26 @@
     pad.innerHTML = idx
       .map((i, k) => `<button class="pad ans-${i} pop-in ${n === 3 && k === 2 ? 'col-span-2' : ''}" data-i="${i}" style="animation-delay:${k * 0.06}s"><span class="ico">${SHAPES[i]}</span></button>`)
       .join('');
-    const bar = $('#timebar');
-    bar.style.transition = 'none';
-    bar.style.width = Math.min(100, (m.ms / (m.time * 1000)) * 100) + '%';
-    void bar.offsetWidth;
-    bar.style.transition = `width ${m.ms}ms linear`;
-    bar.style.width = '0%';
-    show('pad');
+    show('pad'); // phải hiện màn hình trước, vì phần tử đang display:none thì không chạy được animation
+    runTimeBar(m.ms, m.time * 1000);
     Sfx.start();
+  }
+
+  /* Thanh thời gian: cập nhật bằng requestAnimationFrame (ổn định hơn CSS transition khi vừa đổi màn hình) */
+  let barTimer = null;
+  function runTimeBar(remainMs, totalMs) {
+    const bar = $('#timebar');
+    const end = performance.now() + remainMs;
+    clearInterval(barTimer);
+    bar.style.transition = 'none';
+    const step = () => {
+      const left = Math.max(0, end - performance.now());
+      bar.style.width = Math.min(100, (left / totalMs) * 100) + '%';
+      bar.style.background = left / totalMs < 0.25 ? '#e21b3c' : '';
+      if (left <= 0 || $('#s-pad').classList.contains('hidden')) clearInterval(barTimer); // hết giờ hoặc đã sang màn khác
+    };
+    step();
+    barTimer = setInterval(step, 100);
   }
 
   function showWait(choice) {

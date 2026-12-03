@@ -210,7 +210,40 @@
       }
     });
 
+    $('#btn-shuffle').addEventListener('click', shuffleAnswers);
     $('#btn-create').addEventListener('click', createRoom);
+  }
+
+  /* Xáo trộn vị trí các đáp án (có nội dung) của mọi câu hỏi; đáp án đúng đi theo nội dung của nó */
+  function shuffleAnswers() {
+    let changed = 0;
+    quiz.questions.forEach((q) => {
+      const items = q.answers.map((a, i) => ({ a, i })).filter((x) => x.a.trim());
+      if (items.length < 2) return;
+      const before = items.map((x) => x.i).join();
+      let arr;
+      for (let tries = 0; tries < 8; tries++) { // tránh trường hợp xáo xong vẫn y nguyên
+        arr = items.slice();
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        if (arr.map((x) => x.i).join() !== before) break;
+      }
+      const answers = ['', '', '', ''];
+      let correct = q.correct;
+      arr.forEach((x, k) => {
+        answers[k] = x.a;
+        if (x.i === q.correct) correct = k;
+      });
+      q.answers = answers;
+      q.correct = correct;
+      changed++;
+    });
+    persist();
+    renderEditor();
+    Sfx.pop();
+    toast(changed ? `🔀 Đã xáo đáp án của ${changed} câu hỏi` : 'Không có câu hỏi nào để xáo');
   }
 
   /* ------------------------------------------------------------------ */
