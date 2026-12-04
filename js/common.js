@@ -33,7 +33,10 @@
   /* Lấy thông tin TURN (Cloudflare) từ endpoint do bạn tự dựng (xem worker/). Khoá API KHÔNG bao giờ nằm trong code phía trình duyệt. */
   const ICE_CACHE = 'iai-ice-v1';
   async function fetchTurn() {
-    const url = CFG.turnEndpoint;
+    const cf = CFG.cloudflareTurn; // gọi thẳng API Cloudflare (token nằm trong js/config.js)
+    const url = cf && cf.keyId && cf.apiToken
+      ? `https://rtc.live.cloudflare.com/v1/turn/keys/${cf.keyId}/credentials/generate-ice-servers`
+      : CFG.turnEndpoint;
     if (!url) return [];
     try {
       const c = JSON.parse(sessionStorage.getItem(ICE_CACHE) || 'null');
@@ -42,7 +45,14 @@
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 5000);
-      const r = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+      const init = cf && cf.keyId && cf.apiToken
+        ? {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + cf.apiToken, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ttl: cf.ttl || 21600 }),
+          }
+        : { cache: 'no-store' };
+      const r = await fetch(url, { ...init, signal: ctrl.signal });
       clearTimeout(timer);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json();
