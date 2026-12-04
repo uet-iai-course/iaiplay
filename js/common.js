@@ -22,17 +22,40 @@
 
   /* STUN đủ cho cùng mạng LAN và đa số mạng. Khi NAT/tường lửa chặn P2P (khác mạng, 4G, mạng trường/công ty)
      cần thêm máy chủ TURN – khai báo trong js/config.js (window.IAI_CONFIG.iceServers). */
-  const extraIce = (window.IAI_CONFIG && window.IAI_CONFIG.iceServers) || [];
-  const peerOptions = {
+  const CFG = window.IAI_CONFIG || {};
+  const STUN = { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] };
+  const buildOptions = (extra) => ({
     debug: 1,
-    config: {
-      iceCandidatePoolSize: 4,
-      iceServers: [
-        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:global.stun.twilio.com:3478'] },
-        ...extraIce,
-      ],
-    },
-  };
+    config: { iceCandidatePoolSize: 4, iceServers: [STUN, ...(CFG.iceServers || []), ...extra] },
+  });
+  const peerOptions = buildOptions([]); // chỉ STUN – dùng khi chưa/không lấy được TURN
+
+  /* Lấy thông tin TURN (Cloudflare) từ endpoint do bạn tự dựng (xem worker/). Khoá API KHÔNG bao giờ nằm trong code phía trình duyệt. */
+  const ICE_CACHE = 'iai-ice-v1';
+  async function fetchTurn() {
+    const url = CFG.turnEndpoint;
+    if (!url) return [];
+    try {
+      const c = JSON.parse(sessionStorage.getItem(ICE_CACHE) || 'null');
+      if (c && c.url === url && c.exp > Date.now() && Array.isArray(c.servers)) return c.servers;
+    } catch { /* ignore */ }
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5000);
+      const r = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
+      clearTimeout(timer);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const servers = (Array.isArray(j) ? j : j.iceServers || []).filter((s) => s && s.urls);
+      sessionStorage.setItem(ICE_CACHE, JSON.stringify({ url, exp: Date.now() + 30 * 60 * 1000, servers }));
+      return servers;
+    } catch (e) {
+      console.warn('[IAI] Không lấy được TURN, dùng STUN thôi:', e.message || e);
+      return [];
+    }
+  }
+  let optsPromise = null;
+  const getPeerOptions = () => (optsPromise = optsPromise || fetchTurn().then((extra) => buildOptions(extra)));
   const fmtPin = (pin) => String(pin).replace(/(\d{3})(\d{3})/, '$1 $2');
 
   /* ---------- Sound effects (WebAudio, no assets needed) ---------- */
@@ -160,7 +183,7 @@
     <circle cx="80" cy="99" r="3.5" fill="#fff"/><circle cx="126" cy="99" r="3.5" fill="#fff"/>
   </svg>`;
 
-  window.IAI = { $, $$, esc, COLORS, SHAPES, peerId, peerOptions, fmtPin, Sfx, bindMute, toast, mountBackground, confetti, countUp, mascot };
+  window.IAI = { $, $$, esc, COLORS, SHAPES, peerId, peerOptions, getPeerOptions, fmtPin, Sfx, bindMute, toast, mountBackground, confetti, countUp, mascot };
 
   document.addEventListener('DOMContentLoaded', mountBackground);
 })();

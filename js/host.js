@@ -285,9 +285,10 @@
     openPeer(0, () => { btn.disabled = false; btn.textContent = '▶ Tạo phòng'; });
   }
 
-  function openPeer(attempt, onFail) {
+  async function openPeer(attempt, onFail) {
     const pin = String(Math.floor(100000 + Math.random() * 900000));
-    const peer = new Peer(peerId(pin), IAI.peerOptions);
+    const opts = await IAI.getPeerOptions(); // STUN + TURN (nếu đã cấu hình)
+    const peer = new Peer(peerId(pin), opts);
     let opened = false;
     peer.on('open', () => {
       opened = true;
@@ -703,6 +704,7 @@
   function init() {
     bindMute($('#btn-mute'));
     bindMute($('#btn-mute-ed'));
+    IAI.getPeerOptions(); // lấy sẵn thông tin TURN để lúc tạo phòng không phải chờ
     initEditor();
     renderEditor();
 

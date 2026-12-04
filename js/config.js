@@ -1,16 +1,16 @@
 /* Cấu hình tuỳ chọn cho kết nối WebRTC.
  *
  * Mặc định chỉ dùng STUN (miễn phí) – đủ khi mọi người cùng Wi-Fi/mạng LAN hoặc NAT dễ tính.
- * Nếu người chơi ở KHÁC mạng (4G, mạng trường/công ty...) mà vẫn không vào được phòng, hãy thêm máy chủ TURN:
+ * Để 2 người BẤT KỲ trên Internet vào được (4G, mạng trường/công ty...), cần máy chủ TURN (Cloudflare).
  *
- *   window.IAI_CONFIG = {
- *     iceServers: [
- *       { urls: ['turn:your-turn-host:3478', 'turns:your-turn-host:443?transport=tcp'], username: 'USER', credential: 'PASSWORD' },
- *     ],
- *   };
- *
- * Nơi lấy TURN: tự dựng coturn, hoặc dịch vụ có gói miễn phí (Metered, Twilio, Cloudflare Calls, Xirsys...).
+ * KHÔNG dán API token của Cloudflare vào file này (file này công khai, ai cũng đọc được).
+ * Thay vào đó triển khai Worker trong thư mục /worker (xem worker/README.md) rồi điền URL của nó vào turnEndpoint.
  */
 window.IAI_CONFIG = {
+  // Ví dụ: 'https://iai-turn.<ten-tai-khoan>.workers.dev/ice'
+  turnEndpoint: '',
+
+  // (Tuỳ chọn) ICE server cố định khác, ví dụ TURN tự dựng:
+  // { urls: ['turn:host:3478'], username: 'USER', credential: 'PASS' }
   iceServers: [],
 };

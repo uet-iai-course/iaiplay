@@ -34,6 +34,7 @@
 
   /* ---------- Step 1 / 2: PIN & name ---------- */
   function initForms() {
+    IAI.getPeerOptions(); // lấy sẵn thông tin TURN
     $('#mascot-pin').innerHTML = mascot();
     $('#mascot-lobby').innerHTML = mascot();
     bindMute($('#btn-mute'));
@@ -78,12 +79,17 @@
   }
 
   /* ---------- WebRTC connection ---------- */
-  function connect() {
+  async function connect() {
     show('connecting');
     if (S.peer && !S.peer.destroyed && S.peer.open) return dial();
     if (S.peer && !S.peer.destroyed) return; // đang mở, sẽ dial khi open
+    if (S.creating) return;
     if (typeof Peer === 'undefined') return backTo('pin', 'Không tải được thư viện WebRTC. Kiểm tra mạng!');
-    const peer = new Peer(undefined, IAI.peerOptions);
+    S.creating = true;
+    const opts = await IAI.getPeerOptions(); // STUN + TURN (nếu đã cấu hình)
+    S.creating = false;
+    if (S.peer && !S.peer.destroyed) return;
+    const peer = new Peer(undefined, opts);
     S.peer = peer;
     peer.on('open', dial);
     peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => !peer.destroyed && peer.reconnect(), 1000); });
