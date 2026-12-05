@@ -30,7 +30,8 @@
   });
   const peerOptions = buildOptions([]); // chỉ STUN – dùng khi chưa/không lấy được TURN
 
-  /* Lấy thông tin TURN (Cloudflare) từ endpoint do bạn tự dựng (xem worker/). Khoá API KHÔNG bao giờ nằm trong code phía trình duyệt. */
+  /* Lấy thông tin TURN của Cloudflare (gọi thẳng API hoặc qua Worker – xem js/config.js).
+     MỌI lỗi (thiếu token, token sai, mất mạng, quá 5 giây, dữ liệu lạ) đều trả về [] -> chỉ dùng STUN, game vẫn chạy bình thường. */
   const ICE_CACHE = 'iai-ice-v1';
   async function fetchTurn() {
     const cf = CFG.cloudflareTurn; // gọi thẳng API Cloudflare (token nằm trong js/config.js)
@@ -42,9 +43,9 @@
       const c = JSON.parse(sessionStorage.getItem(ICE_CACHE) || 'null');
       if (c && c.url === url && c.exp > Date.now() && Array.isArray(c.servers)) return c.servers;
     } catch { /* ignore */ }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000); // quá 5 giây coi như TURN lỗi -> dùng STUN
     try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 5000);
       const init = cf && cf.keyId && cf.apiToken
         ? {
             method: 'POST',
@@ -53,19 +54,29 @@
           }
         : { cache: 'no-store' };
       const r = await fetch(url, { ...init, signal: ctrl.signal });
-      clearTimeout(timer);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const j = await r.json();
       const servers = (Array.isArray(j) ? j : j.iceServers || []).filter((s) => s && s.urls);
-      sessionStorage.setItem(ICE_CACHE, JSON.stringify({ url, exp: Date.now() + 30 * 60 * 1000, servers }));
+      try { sessionStorage.setItem(ICE_CACHE, JSON.stringify({ url, exp: Date.now() + 30 * 60 * 1000, servers })); } catch { /* ignore */ }
       return servers;
     } catch (e) {
       console.warn('[IAI] Không lấy được TURN, dùng STUN thôi:', e.message || e);
       return [];
+    } finally {
+      clearTimeout(timer);
     }
   }
   let optsPromise = null;
-  const getPeerOptions = () => (optsPromise = optsPromise || fetchTurn().then((extra) => buildOptions(extra)));
+  const turnConfigured = () => !!(CFG.turnEndpoint || (CFG.cloudflareTurn && CFG.cloudflareTurn.keyId && CFG.cloudflareTurn.apiToken));
+  const getPeerOptions = () => {
+    if (!optsPromise) {
+      optsPromise = fetchTurn().then((extra) => {
+        if (!extra.length && turnConfigured()) optsPromise = null; // lấy TURN thất bại -> lần sau (tạo phòng/vào phòng) thử lại; lần này dùng STUN
+        return buildOptions(extra);
+      });
+    }
+    return optsPromise;
+  };
   const fmtPin = (pin) => String(pin).replace(/(\d{3})(\d{3})/, '$1 $2');
 
   /* ---------- Sound effects (WebAudio, no assets needed) ---------- */
